@@ -6,6 +6,8 @@ Lar-AdminWeb/
 
 # Ignore all markdown documentation files
 *.md
+!.github/**
+!docs/**/*.md
 
 # CRITICAL: Sensitive files and secrets
 Lar-Frontend/lib/firebase_options.dart
