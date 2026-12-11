@@ -5165,3 +5165,8 @@ serviceAccountKey.json
 FIRESTORE_OFFLINE_ERROR.md
 Lar-Frontend/lib/config/hugging_face_config.dart
 firebase-functions/index.js
+
+# SCM-01: IDE and log files are not configuration items
+.idea/
+*.iml
+firebase-debug.log
