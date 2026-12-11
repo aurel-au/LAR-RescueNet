@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Foreground service for notifications -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+        <!-- SIMULATED CR-02: Android 13+ (API 33) media permission. Placeholder, not production-verified. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     
     <application
         android:label="lar"
