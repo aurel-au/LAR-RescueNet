@@ -11,6 +11,10 @@ import '../../providers/auth_provider.dart';
 import 'location_picker_screen.dart';
 import '../../services/firebase_service.dart';
 
+// SIMULATED CR-02: Android 13+ (API 33) uses READ_MEDIA_IMAGES / system photo picker
+// instead of READ_EXTERNAL_STORAGE. Placeholder logic, not production code.
+const int _simulatedSdkInt = 33;
+
 class SubmitEmergencyScreen extends StatefulWidget {
   final VoidCallback onBack;
 
@@ -373,12 +377,27 @@ class _SubmitEmergencyScreenState extends State<SubmitEmergencyScreen> {
     }
   }
 
+    // SIMULATED CR-02: version-aware photo permission check (placeholder)
+  Future<bool> _requestPhotoPermission(int sdkInt) async {
+    if (sdkInt >= 33) {
+      return true; // SIMULATED: system photo picker needs no runtime permission
+    }
+    return true; // SIMULATED: legacy flow for Android 8-12
+  }
+  
   Future<void> _pickImage() async {
     try {
       final l10n = AppLocalizations.of(context)!;
       // Check if already at max (3 images)
       if (selectedImages.length >= 3) {
         _showError(l10n.maximum3ImagesAllowed);
+        return;
+      }
+
+      // SIMULATED CR-02: permission check before opening the picker
+      final bool allowed = await _requestPhotoPermission(_simulatedSdkInt);
+      if (!allowed) {
+        _showError('Photo access was denied. You can still submit without a photo.');
         return;
       }
 
