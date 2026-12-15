@@ -133,6 +133,44 @@ class Report {
   }
 }
 
+@visibleForTesting
+List<Report> filterReports({
+  required List<Report> reports,
+  required String activeTab,
+  required String incidentType,
+  required String priority,
+  required String searchQuery,
+}) {
+  final normalizedIncidentType = incidentType.trim().toLowerCase();
+  final normalizedPriority = priority.trim().toLowerCase();
+  final normalizedSearchQuery = searchQuery.toLowerCase();
+
+  return reports.where((report) {
+    if (activeTab != 'all' && report.status != activeTab) {
+      return false;
+    }
+
+    if (normalizedIncidentType != 'all' &&
+        report.type.trim().toLowerCase() != normalizedIncidentType) {
+      return false;
+    }
+
+    if (normalizedPriority != 'all' &&
+        report.priority.trim().toLowerCase() != normalizedPriority) {
+      return false;
+    }
+
+    if (normalizedSearchQuery.isNotEmpty) {
+      return report.title.toLowerCase().contains(normalizedSearchQuery) ||
+          report.location.toLowerCase().contains(normalizedSearchQuery) ||
+          report.reporterName.toLowerCase().contains(normalizedSearchQuery) ||
+          report.type.toLowerCase().contains(normalizedSearchQuery);
+    }
+
+    return true;
+  }).toList();
+}
+
 class ReportsProvider extends ChangeNotifier {
   List<Report> _reports = [];
   List<Report> _myReports = [];
@@ -140,6 +178,8 @@ class ReportsProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   String _activeTab = 'unresolved';
+  String _activeIncidentType = 'All';
+  String _activePriority = 'All';
   String _searchQuery = '';
   String? _userId;
 
@@ -164,6 +204,10 @@ class ReportsProvider extends ChangeNotifier {
   String? get error => _error;
 
   String get activeTab => _activeTab;
+
+  String get activeIncidentType => _activeIncidentType;
+
+  String get activePriority => _activePriority;
 
   ReportsProvider({dynamic authProvider}) {
     if (authProvider != null && authProvider.userId != null) {
@@ -338,6 +382,18 @@ class ReportsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setActiveIncidentType(String type) {
+    _activeIncidentType = type;
+    _applyFilters();
+    notifyListeners();
+  }
+
+  void setActivePriority(String priority) {
+    _activePriority = priority;
+    _applyFilters();
+    notifyListeners();
+  }
+
   void setSearchQuery(String query) {
     print('DEBUG: Setting search query: $query');
     _searchQuery = query.toLowerCase();
@@ -346,24 +402,17 @@ class ReportsProvider extends ChangeNotifier {
   }
 
   void _applyFilters() {
-    print('DEBUG: Applying filters - tab: $_activeTab, search: $_searchQuery');
+    print(
+      'DEBUG: Applying filters - tab: $_activeTab, type: $_activeIncidentType, priority: $_activePriority, search: $_searchQuery',
+    );
 
-    _filteredReports = _reports.where((report) {
-      // Filter by tab (status)
-      if (_activeTab != 'all' && report.status != _activeTab) {
-        return false;
-      }
-
-      // Filter by search query
-      if (_searchQuery.isNotEmpty) {
-        return report.title.toLowerCase().contains(_searchQuery) ||
-            report.location.toLowerCase().contains(_searchQuery) ||
-            report.reporterName.toLowerCase().contains(_searchQuery) ||
-            report.type.toLowerCase().contains(_searchQuery);
-      }
-
-      return true;
-    }).toList();
+    _filteredReports = filterReports(
+      reports: _reports,
+      activeTab: _activeTab,
+      incidentType: _activeIncidentType,
+      priority: _activePriority,
+      searchQuery: _searchQuery,
+    );
 
     print(
       'DEBUG: Filtered to ${_filteredReports.length} reports (from ${_reports.length})',
