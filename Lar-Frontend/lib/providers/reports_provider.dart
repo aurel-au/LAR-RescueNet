@@ -440,38 +440,38 @@ class ReportsProvider extends ChangeNotifier {
       final year = DateTime.now().year;
       final counterDocId = 'report_counter_$year';
 
-      // Get the current counter value
-      final counterDoc = await _firestore
-          .collection('_metadata')
-          .doc(counterDocId)
-          .get();
+      // SIMULATED CR-01: allocate ID and save report in one transaction
+      final counterRef = _firestore.collection('_metadata').doc(counterDocId);
 
-      int currentCounter = 0;
-      if (counterDoc.exists) {
-        currentCounter = (counterDoc.data()?['counter'] ?? 0) as int;
-      }
+      final reportId = await _firestore.runTransaction<String>((transaction) async {
+        // Read the current counter inside the transaction
+        final counterDoc = await transaction.get(counterRef);
 
-      // Increment the counter
-      final nextCounter = currentCounter + 1;
+        int currentCounter = 0;
+        if (counterDoc.exists) {
+          currentCounter = (counterDoc.data()?['counter'] ?? 0) as int;
+        }
 
-      // Update the counter in Firestore (atomically)
-      await _firestore.collection('_metadata').doc(counterDocId).set({
-        'counter': nextCounter,
+        // Increment the counter
+        final nextCounter = currentCounter + 1;
+        final newReportId = 'ER$year${nextCounter.toString().padLeft(4, '0')}';
+
+        // Add the ID to the report data
+        reportData['id'] = newReportId;
+        reportData['created_at'] = DateTime.now().toIso8601String();
+        reportData['updated_at'] = DateTime.now().toIso8601String();
+
+        // Update the counter and save the report together
+        transaction.set(counterRef, {'counter': nextCounter});
+        transaction.set(
+          _firestore.collection('emergency_reports').doc(newReportId),
+          reportData,
+        );
+
+        return newReportId;
       });
 
-      final reportId = 'ER$year${nextCounter.toString().padLeft(4, '0')}';
-      print('DEBUG: Generated report ID: $reportId (counter: $nextCounter)');
-
-      // Add the ID to the report data
-      reportData['id'] = reportId;
-      reportData['created_at'] = DateTime.now().toIso8601String();
-      reportData['updated_at'] = DateTime.now().toIso8601String();
-
-      // Save the report
-      await _firestore
-          .collection('emergency_reports')
-          .doc(reportId)
-          .set(reportData);
+      print('DEBUG: Generated report ID: $reportId');
 
       print('DEBUG: Emergency report created successfully: $reportId');
 
