@@ -56,7 +56,7 @@ class AidProgram {
       'end_date': endDate.toIso8601String(),
       'description': description,
       'aid_amount': aidAmount,
-      'eligibility_criteria': eligibilityCriteria,
+      'criteria': eligibilityCriteria,
       'program_type': programType,
     };
   }
