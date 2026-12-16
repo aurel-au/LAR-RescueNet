@@ -1084,25 +1084,139 @@ class _ManageReportsScreenState extends State<ManageReportsScreen> {
 
               // Search
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
                 child: TextField(
                   controller: searchController,
                   onChanged: (value) => provider.setSearchQuery(value),
                   decoration: InputDecoration(
                     hintText: 'Search reports...',
-                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                    isDense: true,
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: Colors.grey[600],
+                      size: 19,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 42,
+                      minHeight: 42,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(18),
                       borderSide: BorderSide(color: Colors.grey[300]!),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(18),
                       borderSide: const BorderSide(
                         color: Color(0xFF059669),
-                        width: 2,
+                        width: 1.5,
                       ),
                     ),
                   ),
+                ),
+              ),
+
+              // Category filters
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Filter by category',
+                          style: TextStyle(
+                            color: Colors.grey[900],
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: 'Filter by priority',
+                          onSelected: provider.setActivePriority,
+                          itemBuilder: (context) => [
+                            for (final priority in const [
+                              'All',
+                              'High',
+                              'Medium',
+                              'Low',
+                            ])
+                              PopupMenuItem(
+                                value: priority,
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        priority == 'All'
+                                            ? 'All priorities'
+                                            : priority,
+                                      ),
+                                    ),
+                                    if (provider.activePriority == priority)
+                                      const Icon(
+                                        Icons.check,
+                                        size: 18,
+                                        color: Color(0xFF059669),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.tune,
+                                  color: Color(0xFF059669),
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'More filters',
+                                  style: TextStyle(
+                                    color: const Color(0xFF047857),
+                                    fontSize: 12,
+                                    fontWeight: provider.activePriority == 'All'
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 0,
+                      children: [
+                        _buildIncidentTypeChip(provider, 'All', 'All'),
+                        _buildIncidentTypeChip(provider, 'Fire', 'Fire'),
+                        _buildIncidentTypeChip(provider, 'Flood', 'Flood'),
+                        _buildIncidentTypeChip(
+                          provider,
+                          'Medical',
+                          'Medical Emergency',
+                        ),
+                        _buildIncidentTypeChip(
+                          provider,
+                          'Accident',
+                          'Accident',
+                        ),
+                        _buildIncidentTypeChip(
+                          provider,
+                          'Landslide',
+                          'Landslide',
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
 
@@ -1177,6 +1291,37 @@ class _ManageReportsScreenState extends State<ManageReportsScreen> {
     );
   }
 
+  Widget _buildIncidentTypeChip(
+    ReportsProvider provider,
+    String label,
+    String value,
+  ) {
+    final isSelected = provider.activeIncidentType == value;
+
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      showCheckmark: false,
+      onSelected: (_) => provider.setActiveIncidentType(value),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+      backgroundColor: const Color(0xFFF3F4F6),
+      selectedColor: const Color(0xFFD1FAE5),
+      labelStyle: TextStyle(
+        color: isSelected ? const Color(0xFF047857) : Colors.grey[800],
+        fontSize: 11,
+        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+      ),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: isSelected ? const Color(0xFFA7F3D0) : Colors.grey[200]!,
+        ),
+      ),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    );
+  }
+
   Widget _buildTab(BuildContext context, String tabName, String label) {
     return Expanded(
       child: Consumer<ReportsProvider>(
@@ -1184,24 +1329,40 @@ class _ManageReportsScreenState extends State<ManageReportsScreen> {
           final isActive = provider.activeTab == tabName;
           return GestureDetector(
             onTap: () => provider.setActiveTab(tabName),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: isActive
-                        ? const Color(0xFF059669)
-                        : Colors.transparent,
-                    width: 2,
+            child: Semantics(
+              button: true,
+              selected: isActive,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 3,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isActive
+                          ? const Color(0xFF059669)
+                          : Colors.transparent,
+                      width: 2,
+                    ),
                   ),
                 ),
-              ),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isActive ? const Color(0xFF059669) : Colors.grey[600],
-                  fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: isActive
+                          ? const Color(0xFF059669)
+                          : Colors.grey[600],
+                      fontSize: 12,
+                      fontWeight: isActive
+                          ? FontWeight.w700
+                          : FontWeight.normal,
+                    ),
+                  ),
                 ),
               ),
             ),
