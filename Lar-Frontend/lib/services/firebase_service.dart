@@ -265,7 +265,7 @@ class FirebaseService {
       query = query.where('status', isEqualTo: status);
     }
 
-    return query.orderBy('createdAt', descending: true).snapshots();
+    return query.orderBy('create_at', descending: true).snapshots();
   }
 
   /// Create emergency notification in Firestore
